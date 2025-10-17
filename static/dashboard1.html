@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BerthSmart AI - Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #ffffff; color: #0f1724; }
+        .header { background: #ffffff; padding: 20px 28px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #e6eef8; }
+        .logo h1 { color:#0b74de; font-size:20px }
+        .container { max-width:1400px; margin:28px auto; padding:0 24px }
+        .comparison-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px }
+        .card { background:#ffffff; border-radius:12px; padding:20px; border:1px solid #eef5fb; box-shadow: 0 4px 10px rgba(15,23,36,0.03); }
+        .card-title { font-weight:600; margin-bottom:12px; color:#0f1724 }
+        .schedule-list { max-height:420px; overflow:auto; margin-top:12px; display:flex; flex-direction:column; gap:8px }
+        .row { display:flex; gap:12px; align-items:center; padding:10px; border-radius:8px; background:#f8fafc; border:1px solid #eef5fb }
+        .col-time { width:180px; color:#6b7280; font-size:13px }
+        .col-berth { width:160px; color:#0b74de; font-weight:700 }
+        .col-vessel { flex:1; color:#0f1724 }
+        .muted { color:#6b7280 }
+        .kpis { display:flex; gap:16px; align-items:center }
+        .kpi { text-align:center }
+        .kpi .value { font-size:20px; color:#0b74de; font-weight:700 }
+        #optimizationLog { color:#0f1724 }
+        @media(max-width:1000px){ .comparison-grid{grid-template-columns:1fr} }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">
+            <div>
+                <h1>BerthSmart AI</h1>
+                <div class="muted">Visakhapatnam Port Authority - Dashboard</div>
+            </div>
+        </div>
+        <div class="kpis">
+            <div class="kpi"><div class="value" id="liveTatReduction">0%</div><div class="muted">TAT Reduction</div></div>
+            <div class="kpi"><div class="value" id="liveUtilization">0%</div><div class="muted">Utilization</div></div>
+            <div class="kpi"><div class="value" id="liveSavings">₹0</div><div class="muted">Estimated Savings</div></div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="comparison-grid">
+            <div class="card">
+                <div class="card-title">Manual Scheduling (Current State)</div>
+                <div id="manualSummary" class="muted" style="font-size:13px">Loading...</div>
+                <div class="schedule-list" id="manualList"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">BerthSmart AI Optimized</div>
+                <div id="aiSummary" class="muted" style="font-size:13px">No optimization run yet</div>
+                <div class="schedule-list" id="aiList"></div>
+            </div>
+        </div>
+
+        <div style="margin-top:20px" class="card">
+            <div class="card-title">Optimization Log</div>
+            <div id="optimizationLog" style="max-height:160px; overflow:auto; font-family:monospace; font-size:13px" class="muted"></div>
+        </div>
+    </div>
+
+    <script>
+        let berths = [];
+        let vessels = [];
+        let coachinData = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initDashboard();
+        });
+
+        async function initDashboard(){
+            await loadInitialData();
+            renderManualSchedule();
+            // Immediately run optimization using server-side optimizer and show results
+            await runOptimization();
+        }
+
+        function addLog(msg){
+            const log = document.getElementById('optimizationLog');
+            const time = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.textContent = `[${time}] ${msg}`;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        async function loadInitialData(){
+            try{
+                const res = await fetch('/coachinDetails');
+                if(!res.ok) throw new Error('Failed to fetch coachin details');
+                const data = await res.json();
+                coachinData = data;
+                berths = data.berths || [];
+                vessels = data.vessels || [];
+                document.getElementById('manualSummary').textContent = `${vessels.length} vessels · ${berths.length} berths · source: ${data.data_source || 'N/A'}`;
+                addLog('Loaded coachinDetails');
+            }catch(e){
+                console.error(e);
+                addLog('Error loading initial data');
+            }
+        }
+
+        function renderManualSchedule(){
+            const list = document.getElementById('manualList');
+            list.innerHTML = '';
+
+            // Sort vessels by ETA
+            const sorted = vessels.slice().sort((a,b)=> new Date(a.eta) - new Date(b.eta));
+
+            for(const v of sorted){
+                const row = document.createElement('div'); row.className='row';
+                const timeCol = document.createElement('div'); timeCol.className='col-time'; timeCol.textContent = new Date(v.eta).toLocaleString();
+                const berthCol = document.createElement('div'); berthCol.className='col-berth'; berthCol.textContent = v.assigned_berth || 'Unassigned';
+                const vesselCol = document.createElement('div'); vesselCol.className='col-vessel';
+                vesselCol.innerHTML = `<div style="font-weight:700">${v.vessel_name}</div><div class="muted">${v.vessel_type} · ${v.vessel_length || '-'}m · Agent: ${v.agent || v.agent_name || '-'}</div>`;
+                row.appendChild(timeCol); row.appendChild(berthCol); row.appendChild(vesselCol);
+                list.appendChild(row);
+            }
+        }
+
+        function renderOptimizedSchedule(assigned){
+            const list = document.getElementById('aiList'); list.innerHTML='';
+            if(!assigned || assigned.length===0){ document.getElementById('aiSummary').textContent = 'No assigned vessels'; return; }
+
+            document.getElementById('aiSummary').textContent = `${assigned.length} assigned vessels · planning horizon: ${assigned[0].berthing_time || ''}`;
+
+            for(const v of assigned){
+                const row = document.createElement('div'); row.className='row';
+                const timeCol = document.createElement('div'); timeCol.className='col-time';
+                const bt = v.berthing_time || v.eta || ''; const dt = v.departure_time || '';
+                timeCol.innerHTML = `<div>${new Date(bt).toLocaleString()}</div><div class="muted">to ${new Date(dt).toLocaleString()}</div>`;
+                const berthCol = document.createElement('div'); berthCol.className='col-berth'; berthCol.textContent = v.assigned_berth || v.berth_name || '-';
+                const vesselCol = document.createElement('div'); vesselCol.className='col-vessel';
+                vesselCol.innerHTML = `<div style="font-weight:700">${v.vessel_name} (${v.vessel_id})</div><div class="muted">${v.vessel_type} · Service: ${v.service_time_hours || '-'}h · Wait: ${v.waiting_time_hours || 0}h</div>`;
+                row.appendChild(timeCol); row.appendChild(berthCol); row.appendChild(vesselCol);
+                list.appendChild(row);
+            }
+        }
+
+        async function runOptimization(){
+            if(!cochinData) return addLog('Missing source data');
+
+            addLog('Posting data to /optimize');
+            try{
+                const payload = {
+                    vessels: cochinData.vessels || [],
+                    berths: cochinData.berths || [],
+                    resource_constraints: cochinData.resource_constraints || {pilots:50,tugs:30,cranes:40,labor:100},
+                    planning_days: cochinData.planning_days || 7
+                };
+
+                const res = await fetch('/optimize', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+                const result = await res.json();
+                if(result.status && result.status === 'SUCCESS'){
+                    addLog('Optimization succeeded');
+                    // render assigned vessels
+                    renderOptimizedSchedule(result.assigned_vessels || []);
+                    updateMetrics(result);
+                }else{
+                    addLog('Optimization failed or returned no assignments');
+                    console.error(result);
+                }
+            }catch(e){ console.error(e); addLog('Optimization request error'); }
+        }
+
+        function updateMetrics(result){
+            if(!result) return;
+            const utilization = (result.berth_utilization && result.berth_utilization.length>0) ? `${Math.round(result.berth_utilization[0].utilization_percent)}%` : '0%';
+            document.getElementById('liveUtilization').textContent = utilization;
+            document.getElementById('liveTatReduction').textContent = result.summary ? (result.summary.service_rate_percent + '%') : '0%';
+            document.getElementById('liveSavings').textContent = '₹' + (0);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+Flask
+pulp
+numpy
+pandas
+pickle-mixin
+requests
+beautifulsoup4

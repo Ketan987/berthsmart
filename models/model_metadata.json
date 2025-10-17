@@ -1,0 +1,60 @@
+{
+  "total_records": 4991,
+  "container_records": 1691,
+  "general_records": 3300,
+  "container_features": [
+    "vessel_length",
+    "vessel_beam",
+    "vessel_draft",
+    "gross_tonnage",
+    "cargo_volume",
+    "number_of_containers",
+    "hazardous_cargo",
+    "cranes_required",
+    "tugs_required",
+    "pilots_required",
+    "labor_gang_count",
+    "berth_length",
+    "berth_draft",
+    "tide_dependent",
+    "weather_sensitive",
+    "requires_special_handling",
+    "vessel_type",
+    "priority_level",
+    "cargo_type",
+    "emission_category"
+  ],
+  "general_features": [
+    "vessel_length",
+    "vessel_beam",
+    "vessel_draft",
+    "gross_tonnage",
+    "cargo_volume",
+    "hazardous_cargo",
+    "tugs_required",
+    "pilots_required",
+    "labor_gang_count",
+    "berth_length",
+    "berth_draft",
+    "tide_dependent",
+    "weather_sensitive",
+    "requires_special_handling",
+    "vessel_type",
+    "priority_level",
+    "cargo_type",
+    "emission_category"
+  ],
+  "container_metrics": {
+    "train_mae": 0.09059493590159226,
+    "test_mae": 6.843822062685641,
+    "train_r2": 0.9999485895401865,
+    "test_r2": 0.7519810147490915
+  },
+  "general_metrics": {
+    "train_mae": 6.033274079555685,
+    "test_mae": 9.952998541326645,
+    "train_r2": 0.8413157831325677,
+    "test_r2": 0.5828556642622013
+  },
+  "training_date": "2025-10-16T17:02:22.354263"
+}
