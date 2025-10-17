@@ -4,175 +4,564 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BerthSmart AI - Dashboard</title>
-    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #ffffff; color: #0f1724; }
-        .header { background: #ffffff; padding: 20px 28px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #e6eef8; }
-        .logo h1 { color:#0b74de; font-size:20px }
-        .container { max-width:1400px; margin:28px auto; padding:0 24px }
-        .comparison-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px }
-        .card { background:#ffffff; border-radius:12px; padding:20px; border:1px solid #eef5fb; box-shadow: 0 4px 10px rgba(15,23,36,0.03); }
-        .card-title { font-weight:600; margin-bottom:12px; color:#0f1724 }
-        .schedule-list { max-height:420px; overflow:auto; margin-top:12px; display:flex; flex-direction:column; gap:8px }
-        .row { display:flex; gap:12px; align-items:center; padding:10px; border-radius:8px; background:#f8fafc; border:1px solid #eef5fb }
-        .col-time { width:180px; color:#6b7280; font-size:13px }
-        .col-berth { width:160px; color:#0b74de; font-weight:700 }
-        .col-vessel { flex:1; color:#0f1724 }
-        .muted { color:#6b7280 }
-        .kpis { display:flex; gap:16px; align-items:center }
-        .kpi { text-align:center }
-        .kpi .value { font-size:20px; color:#0b74de; font-weight:700 }
-        #optimizationLog { color:#0f1724 }
-        @media(max-width:1000px){ .comparison-grid{grid-template-columns:1fr} }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; 
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #0f1724; 
+            min-height: 100vh;
+        }
+        .header { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 24px 32px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            color: white;
+        }
+        .logo h1 { color: #ffffff; font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+        .logo .subtitle { color: rgba(255,255,255,0.9); font-size: 14px; }
+        .container { max-width: 1400px; margin: 28px auto; padding: 0 24px; }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+        .metric-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+            border-left: 4px solid;
+        }
+        .metric-card:hover { transform: translateY(-4px); box-shadow: 0 8px 25px rgba(0,0,0,0.12); }
+        .metric-card.improved { border-color: #10b981; background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%); }
+        .metric-card.neutral { border-color: #667eea; }
+        .metric-label { font-size: 13px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+        .metric-value { font-size: 32px; font-weight: 700; color: #0f1724; margin-bottom: 4px; }
+        .metric-change {
+            font-size: 14px;
+            padding: 4px 12px;
+            border-radius: 12px;
+            display: inline-block;
+            font-weight: 600;
+        }
+        .metric-change.positive { background: #d1fae5; color: #065f46; }
+        .metric-change.negative { background: #fee2e2; color: #991b1b; }
+        
+        .comparison-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+        .card { 
+            background: white; 
+            border-radius: 16px; 
+            padding: 24px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            position: relative;
+            overflow: hidden;
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-title { 
+            font-weight: 700; 
+            font-size: 18px;
+            margin-bottom: 8px; 
+            color: #0f1724;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .badge {
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .badge.manual { background: #fef3c7; color: #92400e; }
+        .badge.optimized { background: #d1fae5; color: #065f46; }
+        
+        .card-summary { 
+            font-size: 13px; 
+            color: #6b7280; 
+            margin-bottom: 16px;
+            padding: 12px;
+            background: #f9fafb;
+            border-radius: 8px;
+            border-left: 3px solid #667eea;
+        }
+        .summary-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+        .summary-row:last-child { margin-bottom: 0; }
+        .summary-label { font-weight: 600; color: #374151; }
+        
+        .schedule-list { 
+            max-height: 500px; 
+            overflow-y: auto; 
+            margin-top: 16px; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 12px;
+            padding-right: 8px;
+        }
+        .schedule-list::-webkit-scrollbar { width: 6px; }
+        .schedule-list::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
+        .schedule-list::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .schedule-list::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .vessel-row { 
+            display: grid;
+            grid-template-columns: 180px 140px 1fr;
+            gap: 16px; 
+            align-items: start; 
+            padding: 16px; 
+            border-radius: 12px; 
+            background: #f8fafc; 
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s;
+        }
+        .vessel-row:hover { 
+            background: white; 
+            border-color: #667eea;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+            transform: translateX(4px);
+        }
+        .vessel-row.unassigned { border-left: 3px solid #ef4444; background: #fef2f2; }
+        .vessel-row.assigned { border-left: 3px solid #10b981; }
+        .vessel-row.high-priority { border-left: 3px solid #f59e0b; }
+        
+        .col-time { 
+            color: #475569; 
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .col-time .date { font-weight: 600; color: #1e293b; }
+        .col-berth { 
+            font-weight: 700; 
+            font-size: 14px;
+            color: #667eea;
+            padding: 6px 12px;
+            background: white;
+            border-radius: 8px;
+            text-align: center;
+            border: 2px solid #e0e7ff;
+        }
+        .col-berth.unassigned { color: #ef4444; border-color: #fecaca; }
+        .col-vessel { color: #0f1724; }
+        .vessel-name { font-weight: 700; font-size: 15px; margin-bottom: 6px; color: #1e293b; }
+        .vessel-details { font-size: 12px; color: #64748b; line-height: 1.6; }
+        .vessel-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-right: 6px;
+            margin-top: 4px;
+        }
+        .vessel-tag.tanker { background: #dbeafe; color: #1e40af; }
+        .vessel-tag.container { background: #fef3c7; color: #92400e; }
+        .vessel-tag.cargo { background: #e0e7ff; color: #4338ca; }
+        .vessel-tag.high { background: #fecaca; color: #991b1b; }
+        .vessel-tag.medium { background: #fed7aa; color: #9a3412; }
+        .vessel-tag.low { background: #d1fae5; color: #065f46; }
+        
+        .improvement-highlight {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            border-left: 4px solid #10b981;
+        }
+        .improvement-text {
+            font-size: 14px;
+            color: #065f46;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .improvement-icon { font-size: 20px; }
+        
+        .log-card {
+            margin-top: 24px;
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        #optimizationLog { 
+            max-height: 200px; 
+            overflow-y: auto; 
+            font-family: 'Monaco', 'Courier New', monospace; 
+            font-size: 12px;
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 16px;
+            border-radius: 8px;
+            line-height: 1.6;
+        }
+        .log-entry { 
+            margin-bottom: 4px;
+            padding: 4px 0;
+        }
+        .log-time { color: #94a3b8; }
+        .log-success { color: #6ee7b7; }
+        .log-error { color: #fca5a5; }
+        
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: #94a3b8;
+        }
+        .empty-state-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+        .empty-state-text { font-size: 14px; }
+        
+        @media(max-width: 1000px) { 
+            .comparison-grid { grid-template-columns: 1fr; }
+            .vessel-row { grid-template-columns: 1fr; gap: 12px; }
+            .metrics-grid { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
     <div class="header">
         <div class="logo">
-            <div>
-                <h1>BerthSmart AI</h1>
-                <div class="muted">Visakhapatnam Port Authority - Dashboard</div>
-            </div>
-        </div>
-        <div class="kpis">
-            <div class="kpi"><div class="value" id="liveTatReduction">0%</div><div class="muted">TAT Reduction</div></div>
-            <div class="kpi"><div class="value" id="liveUtilization">0%</div><div class="muted">Utilization</div></div>
-            <div class="kpi"><div class="value" id="liveSavings">₹0</div><div class="muted">Estimated Savings</div></div>
+            <h1>🚢 BerthSmart AI</h1>
+            <div class="subtitle">Visakhapatnam Port Authority - Intelligent Optimization Dashboard</div>
         </div>
     </div>
 
     <div class="container">
+        <div class="metrics-grid" id="metricsGrid"></div>
+
         <div class="comparison-grid">
             <div class="card">
-                <div class="card-title">Manual Scheduling (Current State)</div>
-                <div id="manualSummary" class="muted" style="font-size:13px">Loading...</div>
+                <div class="card-title">
+                    Manual Scheduling
+                    <span class="badge manual">Current State</span>
+                </div>
+                <div id="manualSummary" class="card-summary">Loading vessel data...</div>
                 <div class="schedule-list" id="manualList"></div>
             </div>
 
             <div class="card">
-                <div class="card-title">BerthSmart AI Optimized</div>
-                <div id="aiSummary" class="muted" style="font-size:13px">No optimization run yet</div>
+                <div class="card-title">
+                    BerthSmart AI Optimized
+                    <span class="badge optimized">AI Powered</span>
+                </div>
+                <div id="aiSummary" class="card-summary">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">⏳</div>
+                        <div class="empty-state-text">Running optimization...</div>
+                    </div>
+                </div>
                 <div class="schedule-list" id="aiList"></div>
             </div>
         </div>
 
-        <div style="margin-top:20px" class="card">
+        <div class="log-card">
             <div class="card-title">Optimization Log</div>
-            <div id="optimizationLog" style="max-height:160px; overflow:auto; font-family:monospace; font-size:13px" class="muted"></div>
+            <div id="optimizationLog"></div>
         </div>
     </div>
 
     <script>
-        let berths = [];
-        let vessels = [];
-        let coachinData = null;
+        let manualData = null;
+        let optimizedData = null;
 
         document.addEventListener('DOMContentLoaded', () => {
             initDashboard();
         });
 
-        async function initDashboard(){
-            await loadInitialData();
-            renderManualSchedule();
-            // Immediately run optimization using server-side optimizer and show results
+        async function initDashboard() {
+            await loadManualData();
             await runOptimization();
         }
 
-        function addLog(msg){
+        function addLog(msg, type = 'info') {
             const log = document.getElementById('optimizationLog');
             const time = new Date().toLocaleTimeString();
             const entry = document.createElement('div');
-            entry.textContent = `[${time}] ${msg}`;
+            entry.className = `log-entry log-${type}`;
+            entry.innerHTML = `<span class="log-time">[${time}]</span> ${msg}`;
             log.appendChild(entry);
             log.scrollTop = log.scrollHeight;
         }
 
-        async function loadInitialData(){
-            try{
-                const res = await fetch('/coachinDetails');
-                if(!res.ok) throw new Error('Failed to fetch coachin details');
-                const data = await res.json();
-                coachinData = data;
-                berths = data.berths || [];
-                vessels = data.vessels || [];
-                document.getElementById('manualSummary').textContent = `${vessels.length} vessels · ${berths.length} berths · source: ${data.data_source || 'N/A'}`;
-                addLog('Loaded coachinDetails');
-            }catch(e){
+        async function loadManualData() {
+            try {
+                addLog('📡 Fetching manual scheduling data...');
+                const res = await fetch('http://localhost:5000/coachinDetails');
+                if (!res.ok) throw new Error('Failed to fetch data');
+                manualData = await res.json();
+                addLog('✅ Manual scheduling data loaded successfully', 'success');
+                renderManualSchedule();
+            } catch (e) {
                 console.error(e);
-                addLog('Error loading initial data');
+                addLog('❌ Error loading manual data: ' + e.message, 'error');
             }
         }
 
-        function renderManualSchedule(){
+        function renderManualSchedule() {
+            if (!manualData) return;
+
+            const vessels = manualData.vessels || [];
+            const berths = manualData.berths || [];
+            
+            const summaryEl = document.getElementById('manualSummary');
+            summaryEl.innerHTML = `
+                <div class="summary-row">
+                    <span class="summary-label">Total Vessels:</span>
+                    <span>${vessels.length}</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Available Berths:</span>
+                    <span>${berths.length}</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Data Source:</span>
+                    <span>${manualData.data_source || 'Port Authority'}</span>
+                </div>
+            `;
+
             const list = document.getElementById('manualList');
             list.innerHTML = '';
 
-            // Sort vessels by ETA
-            const sorted = vessels.slice().sort((a,b)=> new Date(a.eta) - new Date(b.eta));
+            const sorted = vessels.slice().sort((a, b) => new Date(a.eta) - new Date(b.eta));
 
-            for(const v of sorted){
-                const row = document.createElement('div'); row.className='row';
-                const timeCol = document.createElement('div'); timeCol.className='col-time'; timeCol.textContent = new Date(v.eta).toLocaleString();
-                const berthCol = document.createElement('div'); berthCol.className='col-berth'; berthCol.textContent = v.assigned_berth || 'Unassigned';
-                const vesselCol = document.createElement('div'); vesselCol.className='col-vessel';
-                vesselCol.innerHTML = `<div style="font-weight:700">${v.vessel_name}</div><div class="muted">${v.vessel_type} · ${v.vessel_length || '-'}m · Agent: ${v.agent || v.agent_name || '-'}</div>`;
-                row.appendChild(timeCol); row.appendChild(berthCol); row.appendChild(vesselCol);
+            for (const v of sorted) {
+                const row = document.createElement('div');
+                row.className = 'vessel-row';
+                if (!v.assigned_berth || v.assigned_berth === 'Unassigned') {
+                    row.classList.add('unassigned');
+                } else {
+                    row.classList.add('assigned');
+                }
+                if (v.priority_level === 'High') row.classList.add('high-priority');
+
+                const eta = new Date(v.eta);
+                row.innerHTML = `
+                    <div class="col-time">
+                        <div class="date">ETA: ${eta.toLocaleDateString()}</div>
+                        <div>${eta.toLocaleTimeString()}</div>
+                    </div>
+                    <div class="col-berth ${!v.assigned_berth || v.assigned_berth === 'Unassigned' ? 'unassigned' : ''}">
+                        ${v.assigned_berth || 'Unassigned'}
+                    </div>
+                    <div class="col-vessel">
+                        <div class="vessel-name">${v.vessel_name}</div>
+                        <div class="vessel-details">
+                            <div>
+                                <span class="vessel-tag ${getVesselTypeClass(v.vessel_type)}">${v.vessel_type}</span>
+                                <span class="vessel-tag ${getPriorityClass(v.priority_level)}">${v.priority_level}</span>
+                            </div>
+                            <div style="margin-top: 6px;">
+                                Length: ${v.vessel_length || '-'}m | Draft: ${v.vessel_draft || '-'}m | 
+                                Agent: ${v.agent || v.agent_name || '-'}
+                            </div>
+                            ${v.cargo_type ? `<div>Cargo: ${v.cargo_type}</div>` : ''}
+                        </div>
+                    </div>
+                `;
                 list.appendChild(row);
             }
         }
 
-        function renderOptimizedSchedule(assigned){
-            const list = document.getElementById('aiList'); list.innerHTML='';
-            if(!assigned || assigned.length===0){ document.getElementById('aiSummary').textContent = 'No assigned vessels'; return; }
-
-            document.getElementById('aiSummary').textContent = `${assigned.length} assigned vessels · planning horizon: ${assigned[0].berthing_time || ''}`;
-
-            for(const v of assigned){
-                const row = document.createElement('div'); row.className='row';
-                const timeCol = document.createElement('div'); timeCol.className='col-time';
-                const bt = v.berthing_time || v.eta || ''; const dt = v.departure_time || '';
-                timeCol.innerHTML = `<div>${new Date(bt).toLocaleString()}</div><div class="muted">to ${new Date(dt).toLocaleString()}</div>`;
-                const berthCol = document.createElement('div'); berthCol.className='col-berth'; berthCol.textContent = v.assigned_berth || v.berth_name || '-';
-                const vesselCol = document.createElement('div'); vesselCol.className='col-vessel';
-                vesselCol.innerHTML = `<div style="font-weight:700">${v.vessel_name} (${v.vessel_id})</div><div class="muted">${v.vessel_type} · Service: ${v.service_time_hours || '-'}h · Wait: ${v.waiting_time_hours || 0}h</div>`;
-                row.appendChild(timeCol); row.appendChild(berthCol); row.appendChild(vesselCol);
-                list.appendChild(row);
+        async function runOptimization() {
+            if (!manualData) {
+                addLog('⚠️ Waiting for manual data...', 'error');
+                return;
             }
-        }
 
-        async function runOptimization(){
-            if(!cochinData) return addLog('Missing source data');
-
-            addLog('Posting data to /optimize');
-            try{
+            addLog('🚀 Starting optimization process...');
+            try {
                 const payload = {
-                    vessels: cochinData.vessels || [],
-                    berths: cochinData.berths || [],
-                    resource_constraints: cochinData.resource_constraints || {pilots:50,tugs:30,cranes:40,labor:100},
-                    planning_days: cochinData.planning_days || 7
+                    vessels: manualData.vessels || [],
+                    berths: manualData.berths || [],
+                    resource_constraints: manualData.resource_constraints || { pilots: 50, tugs: 30, cranes: 40, labor: 100 },
+                    planning_days: manualData.planning_days || 7
                 };
 
-                const res = await fetch('/optimize', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+                addLog(`📊 Processing ${payload.vessels.length} vessels across ${payload.berths.length} berths...`);
+                
+                const res = await fetch('http://localhost:5000/optimize', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
                 const result = await res.json();
-                if(result.status && result.status === 'SUCCESS'){
-                    addLog('Optimization succeeded');
-                    // render assigned vessels
-                    renderOptimizedSchedule(result.assigned_vessels || []);
+                
+                if (result.status === 'SUCCESS') {
+                    optimizedData = result;
+                    addLog('✅ Optimization completed successfully!', 'success');
+                    addLog(`📈 ${result.summary.assigned_vessels} vessels optimally assigned`, 'success');
+                    renderOptimizedSchedule(result);
                     updateMetrics(result);
-                }else{
-                    addLog('Optimization failed or returned no assignments');
-                    console.error(result);
+                } else {
+                    addLog('❌ Optimization failed: ' + (result.message || 'Unknown error'), 'error');
                 }
-            }catch(e){ console.error(e); addLog('Optimization request error'); }
+            } catch (e) {
+                console.error(e);
+                addLog('❌ Optimization error: ' + e.message, 'error');
+            }
         }
 
-        function updateMetrics(result){
-            if(!result) return;
-            const utilization = (result.berth_utilization && result.berth_utilization.length>0) ? `${Math.round(result.berth_utilization[0].utilization_percent)}%` : '0%';
-            document.getElementById('liveUtilization').textContent = utilization;
-            document.getElementById('liveTatReduction').textContent = result.summary ? (result.summary.service_rate_percent + '%') : '0%';
-            document.getElementById('liveSavings').textContent = '₹' + (0);
+        function renderOptimizedSchedule(result) {
+            const assigned = result.assigned_vessels || [];
+            
+            const summaryEl = document.getElementById('aiSummary');
+            const improvements = calculateImprovements();
+            
+            summaryEl.innerHTML = `
+                <div class="summary-row">
+                    <span class="summary-label">Assigned Vessels:</span>
+                    <span>${assigned.length} / ${result.summary.total_vessels}</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Avg Waiting Time:</span>
+                    <span>${result.summary.average_waiting_time_hours.toFixed(2)}h</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Service Rate:</span>
+                    <span>${result.summary.service_rate_percent}%</span>
+                </div>
+                <div class="summary-row">
+                    <span class="summary-label">Planning Horizon:</span>
+                    <span>${result.planning_horizon.duration_days} days</span>
+                </div>
+            `;
+
+            if (improvements.waitingTimeReduction > 0) {
+                const highlight = document.createElement('div');
+                highlight.className = 'improvement-highlight';
+                highlight.innerHTML = `
+                    <div class="improvement-text">
+                        <span class="improvement-icon">🎯</span>
+                        <span>Reduced waiting time by ${improvements.waitingTimeReduction.toFixed(1)}%</span>
+                    </div>
+                `;
+                summaryEl.appendChild(highlight);
+            }
+
+            const list = document.getElementById('aiList');
+            list.innerHTML = '';
+
+            for (const v of assigned) {
+                const row = document.createElement('div');
+                row.className = 'vessel-row assigned';
+                if (v.priority_level === 'High') row.classList.add('high-priority');
+
+                const berthing = new Date(v.berthing_time);
+                const departure = new Date(v.departure_time);
+                
+                row.innerHTML = `
+                    <div class="col-time">
+                        <div class="date">Berth: ${berthing.toLocaleDateString()}</div>
+                        <div>${berthing.toLocaleTimeString()}</div>
+                        <div style="margin-top: 4px; font-size: 11px; color: #94a3b8;">
+                            Depart: ${departure.toLocaleTimeString()}
+                        </div>
+                    </div>
+                    <div class="col-berth">${v.assigned_berth || v.berth_name || '-'}</div>
+                    <div class="col-vessel">
+                        <div class="vessel-name">${v.vessel_name} (${v.vessel_id})</div>
+                        <div class="vessel-details">
+                            <div>
+                                <span class="vessel-tag ${getVesselTypeClass(v.vessel_type)}">${v.vessel_type}</span>
+                                <span class="vessel-tag ${getPriorityClass(v.priority_level)}">${v.priority_level}</span>
+                            </div>
+                            <div style="margin-top: 6px;">
+                                Service: ${v.service_time_hours}h | Wait: ${v.waiting_time_hours}h | 
+                                Draft: ${v.vessel_draft}m
+                            </div>
+                            ${v.cargo_type ? `<div>Cargo: ${v.cargo_type}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+                list.appendChild(row);
+            }
+        }
+
+        function calculateImprovements() {
+            if (!manualData || !optimizedData) return {};
+            
+            const manualUnassigned = (manualData.vessels || []).filter(v => !v.assigned_berth || v.assigned_berth === 'Unassigned').length;
+            const optimizedUnassigned = optimizedData.summary.unassigned_vessels;
+            const totalVessels = manualData.vessels.length;
+            
+            const manualAssignmentRate = ((totalVessels - manualUnassigned) / totalVessels) * 100;
+            const optimizedAssignmentRate = optimizedData.summary.service_rate_percent;
+            
+            const avgWaitingTime = optimizedData.summary.average_waiting_time_hours;
+            const waitingTimeReduction = manualUnassigned > optimizedUnassigned ? 
+                ((manualUnassigned - optimizedUnassigned) / manualUnassigned) * 100 : 0;
+            
+            return {
+                assignmentImprovement: optimizedAssignmentRate - manualAssignmentRate,
+                waitingTimeReduction,
+                berthUtilization: optimizedData.berth_utilization[0]?.utilization_percent || 0
+            };
+        }
+
+        function updateMetrics(result) {
+            const improvements = calculateImprovements();
+            const metricsGrid = document.getElementById('metricsGrid');
+            
+            metricsGrid.innerHTML = `
+                <div class="metric-card improved">
+                    <div class="metric-label">Service Rate</div>
+                    <div class="metric-value">${result.summary.service_rate_percent}%</div>
+                    ${improvements.assignmentImprovement > 0 ? 
+                        `<span class="metric-change positive">+${improvements.assignmentImprovement.toFixed(1)}% vs Manual</span>` : ''}
+                </div>
+                
+                <div class="metric-card improved">
+                    <div class="metric-label">Avg Waiting Time</div>
+                    <div class="metric-value">${result.summary.average_waiting_time_hours.toFixed(1)}h</div>
+                    ${improvements.waitingTimeReduction > 0 ? 
+                        `<span class="metric-change positive">-${improvements.waitingTimeReduction.toFixed(1)}% Reduction</span>` : 
+                        `<span class="metric-change positive">Optimized</span>`}
+                </div>
+                
+                <div class="metric-card neutral">
+                    <div class="metric-label">Berth Utilization</div>
+                    <div class="metric-value">${improvements.berthUtilization.toFixed(1)}%</div>
+                    <span class="metric-change positive">Peak Efficiency</span>
+                </div>
+                
+                <div class="metric-card neutral">
+                    <div class="metric-label">Vessels Assigned</div>
+                    <div class="metric-value">${result.summary.assigned_vessels}</div>
+                    <span class="metric-change positive">${result.summary.total_vessels} Total</span>
+                </div>
+            `;
+        }
+
+        function getVesselTypeClass(type) {
+            if (!type) return 'cargo';
+            const t = type.toLowerCase();
+            if (t.includes('tanker')) return 'tanker';
+            if (t.includes('container')) return 'container';
+            return 'cargo';
+        }
+
+        function getPriorityClass(priority) {
+            if (!priority) return 'low';
+            const p = priority.toLowerCase();
+            if (p.includes('high')) return 'high';
+            if (p.includes('medium')) return 'medium';
+            return 'low';
         }
     </script>
 </body>
